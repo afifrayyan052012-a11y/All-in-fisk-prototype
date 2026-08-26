@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ALL IN RISK</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0a0c10;
+    --felt: #0e1a16;
+    --panel: #12161c;
+    --panel-2: #171c23;
+    --line: #262c34;
+    --gold: #d8b45e;
+    --gold-bright: #f0d38a;
+    --emerald: #2e8b6f;
+    --emerald-bright: #45c99a;
+    --red: #c0463a;
+    --red-bright: #e2695c;
+    --ink: #e9e5da;
+    --ink-dim: #9aa0a8;
+    --ink-faint: #5c636c;
+    --display: 'Fraunces', serif;
+    --body: 'Space Grotesk', sans-serif;
+    --mono: 'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse 900px 500px at 15% -10%, rgba(46,139,111,0.14), transparent 60%),
+      radial-gradient(ellipse 700px 500px at 100% 0%, rgba(216,180,94,0.08), transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--body);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--gold); color:#111;}
+  button{font-family:var(--body); cursor:pointer;}
+  button:focus-visible, input:focus-visible, [tabindex]:focus-visible{outline:2px solid var(--gold-bright); outline-offset:2px;}
+  @media (prefers-reduced-motion: reduce){ *{animation-duration:0.001s !important; transition-duration:0.001s !important;} }
+
+  /* ---------- Shell ---------- */
+  #app{max-width:1180px; margin:0 auto; padding:0 20px 80px;}
+
+  .titlebar{
+    display:flex; align-items:baseline; justify-content:space-between;
+    padding:26px 4px 18px; border-bottom:1px solid var(--line);
+    margin-bottom:18px; gap:12px; flex-wrap:wrap;
+  }
+  .titlebar h1{
+    font-family:var(--display); font-weight:900; font-size:28px; letter-spacing:0.5px; margin:0;
+    background:linear-gradient(100deg, var(--gold-bright), var(--gold) 40%, #a9843c 75%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .titlebar .tag{font-family:var(--mono); font-size:11px; color:var(--ink-faint); letter-spacing:1.5px; text-transform:uppercase;}
+  .day-chip{
+    font-family:var(--mono); font-size:13px; color:var(--ink-dim); background:var(--panel);
+    border:1px solid var(--line); padding:7px 14px; border-radius:100px;
+  }
+  .day-chip b{color:var(--gold-bright); font-weight:600;}
+
+  /* ---------- HUD ---------- */
+  .hud{
+    display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-bottom:22px;
+  }
+  @media (max-width:760px){ .hud{grid-template-columns:repeat(2,1fr);} }
+  .stat{
+    background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:13px 15px;
+    position:relative; overflow:hidden;
+  }
+  .stat::before{content:''; position:absolute; left:0; top:0; bottom:0; width:3px;}
+  .stat.cash::before{background:var(--emerald-bright);}
+  .stat.debt::before{background:var(--red-bright);}
+  .stat.worth::before{background:var(--gold-bright);}
+  .stat.income::before{background:#6c9bd1;}
+  .stat.risk::before{background:var(--gold);}
+  .stat .label{font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:1.2px; color:var(--ink-faint); margin-bottom:6px;}
+  .stat .value{font-family:var(--display); font-size:21px; font-weight:700; font-variant-numeric:tabular-nums;}
+  .stat.cash .value{color:var(--emerald-bright);}
+  .stat.debt .value{color:var(--red-bright);}
+  .stat.worth .value{color:var(--ink);}
+  .stat.income .value{color:#8db6e8;}
+  .risk-bar{height:5px; background:#20262e; border-radius:4px; margin-top:8px; overflow:hidden;}
+  .risk-bar > div{height:100%; background:linear-gradient(90deg, var(--emerald-bright), var(--gold), var(--red-bright)); transition:width .4s ease;}
+
+  /* ---------- Tabs ---------- */
+  .tabs{display:flex; gap:6px; margin-bottom:18px; flex-wrap:wrap; border-bottom:1px solid var(--line); padding-bottom:0;}
+  .tab{
+    background:transparent; border:none; color:var(--ink-faint); font-size:13.5px; font-weight:500;
+    padding:10px 16px; border-bottom:2px solid transparent; letter-spacing:0.2px;
+  }
+  .tab.active{color:var(--gold-bright); border-bottom-color:var(--gold-bright);}
+  .tab:hover:not(.active){color:var(--ink-dim);}
+  .tab.locked{color:#3c4048; cursor:not-allowed;}
+
+  .view{display:none; animation:fadein .25s ease;}
+  .view.active{display:block;}
+  @keyframes fadein{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+
+  /* ---------- Cards / panels ---------- */
+  .panel{
+    background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:22px;
+    margin-bottom:16px;
+  }
+  .panel h2{font-family:var(--display); font-size:19px; margin:0 0 4px; font-weight:700; color:var(--ink);}
+  .panel .sub{color:var(--ink-faint); font-size:12.5px; margin-bottom:16px;}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  @media (max-width:700px){.grid2{grid-template-columns:1fr;}}
+  .grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:12px;}
+  @media (max-width:760px){.grid3{grid-template-columns:1fr;}}
+
+  .btn{
+    background:var(--panel-2); border:1px solid var(--line); color:var(--ink); border-radius:8px;
+    padding:10px 16px; font-size:13.5px; font-weight:500; transition:border-color .15s, transform .1s;
+  }
+  .btn:hover{border-color:var(--gold);}
+  .btn:active{transform:scale(0.98);}
+  .btn.primary{background:linear-gradient(160deg, var(--emerald-bright), var(--emerald)); border-color:transparent; color:#08130f; font-weight:700;}
+  .btn.gold{background:linear-gradient(160deg, var(--gold-bright), var(--gold)); border-color:transparent; color:#2a1e05; font-weight:700;}
+  .btn.danger{background:linear-gradient(160deg, var(--red-bright), var(--red)); border-color:transparent; color:#2a0a06; font-weight:700;}
+  .btn:disabled{opacity:0.35; cursor:not-allowed; transform:none;}
+  .btn.allin{
+    background:linear-gradient(160deg, #f0d38a, #c0463a); color:#1a0400; font-weight:800;
+    letter-spacing:0.5px; text-transform:uppercase; font-size:12.5px;
+  }
+
+  input[type=number], input[type=text]{
+    background:#0d1116; border:1px solid var(--line); color:var(--ink); border-radius:8px;
+    padding:9px 12px; font-family:var(--mono); font-size:14px; width:100%;
+  }
+  label.field{display:block; font-family:var(--mono); font-size:10.5px; text-transform:uppercase; letter-spacing:1px; color:var(--ink-faint); margin-bottom:6px;}
+
+  .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+  .quickbets{display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;}
+  .quickbets button{padding:6px 10px; font-size:12px;}
+
+  /* ---------- Roulette ---------- */
+  .wheel-wrap{display:flex; justify-content:center; align-items:center; margin:10px 0 20px; position:relative;}
+  #wheel{
+    width:220px; height:220px; border-radius:50%;
+    background: conic-gradient(
+      #b6382e 0deg 180deg,
+      #1a1e24 180deg 360deg
+    );
+    border:6px solid #1c1206; box-shadow:0 0 0 2px var(--gold), 0 20px 50px rgba(0,0,0,0.5);
+    position:relative; transition: transform 3.2s cubic-bezier(.15,.85,.15,1);
+  }
+  #wheel::after{
+    content:''; position:absolute; inset:38%; background:radial-gradient(circle, #1c1206, #0c0a06);
+    border-radius:50%; border:3px solid var(--gold);
+  }
+  .pointer{position:absolute; top:-14px; left:50%; transform:translateX(-50%); font-size:22px; color:var(--gold-bright); z-index:2;}
+  #wheelResult{
+    position:absolute; font-family:var(--mono); font-weight:700; font-size:26px; z-index:3;
+    color:var(--ink); text-shadow:0 0 10px rgba(0,0,0,0.8);
+  }
+  .bet-types{display:flex; gap:8px; flex-wrap:wrap; margin:14px 0;}
+  .bet-type{
+    padding:9px 14px; border-radius:8px; font-size:12.5px; border:1px solid var(--line); background:var(--panel-2); color:var(--ink-dim);
+  }
+  .bet-type.selected{border-color:var(--gold-bright); color:var(--gold-bright); background:#1c1a10;}
+  .bet-type .odds{display:block; font-family:var(--mono); font-size:10px; color:var(--ink-faint); margin-top:2px;}
+  .bet-type.selected .odds{color:var(--gold);}
+
+  /* result feed */
+  .feed{max-height:140px; overflow-y:auto; font-family:var(--mono); font-size:12px; color:var(--ink-dim); display:flex; flex-direction:column-reverse; gap:4px; margin-top:10px;}
+  .feed .win{color:var(--emerald-bright);}
+  .feed .lose{color:var(--red-bright);}
+
+  /* ---------- Blackjack ---------- */
+  .table-felt{background:radial-gradient(ellipse at center, #14332a, #0b1f19); border:2px solid #1e4438; border-radius:16px; padding:24px; margin-bottom:16px;}
+  .hand-row{display:flex; gap:8px; margin:10px 0; flex-wrap:wrap;}
+  .card{
+    width:52px; height:74px; background:#f4f0e6; border-radius:6px; display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-weight:700; font-size:17px; color:#1a1a1a; box-shadow:0 3px 8px rgba(0,0,0,0.4);
+    border:1px solid #cfc9b8;
+  }
+  .card.red{color:#b6382e;}
+  .card.back{background:repeating-linear-gradient(45deg, #1c3e63, #1c3e63 4px, #16324f 4px, #16324f 8px); border-color:#0d2036;}
+  .hand-label{font-family:var(--mono); font-size:11px; color:var(--ink-faint); text-transform:uppercase; letter-spacing:1px;}
+  .hand-total{font-family:var(--display); font-size:20px; color:var(--gold-bright); margin-left:8px;}
+
+  /* ---------- Loans / Bank ---------- */
+  .lender{
+    background:var(--panel-2); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:10px;
+    display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap;
+  }
+  .lender .info h3{margin:0 0 4px; font-family:var(--display); font-size:15px;}
+  .lender .info p{margin:0; font-size:12px; color:var(--ink-faint);}
+  .badge{font-family:var(--mono); font-size:10px; padding:3px 8px; border-radius:100px; text-transform:uppercase; letter-spacing:0.5px;}
+  .badge.low{background:#173225; color:var(--emerald-bright);}
+  .badge.med{background:#332b17; color:var(--gold-bright);}
+  .badge.high{background:#341918; color:var(--red-bright);}
+
+  .loanline{display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--line); font-size:13px;}
+  .loanline:last-child{border-bottom:none;}
+  .loanline .l{color:var(--ink-faint);}
+  .loanline .r{font-family:var(--mono); font-weight:600;}
+
+  /* ---------- Gan-Merch ---------- */
+  .biz-header{display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:18px; flex-wrap:wrap; gap:10px;}
+  .biz-header .logo{font-family:var(--display); font-weight:900; font-size:26px; letter-spacing:0.5px;}
+  .biz-header .logo span{color:var(--gold-bright);}
+  .upgrade-card{
+    background:var(--panel-2); border:1px solid var(--line); border-radius:10px; padding:15px;
+    display:flex; flex-direction:column; gap:8px;
+  }
+  .upgrade-card h4{margin:0; font-family:var(--display); font-size:15px;}
+  .upgrade-card .desc{font-size:12px; color:var(--ink-faint); flex-grow:1;}
+  .upgrade-card .meta{font-family:var(--mono); font-size:11px; color:var(--ink-dim);}
+  .upgrade-card.owned{border-color:var(--emerald);}
+  .upgrade-card.owned::before{content:'OWNED'; align-self:flex-start; font-family:var(--mono); font-size:9px; color:var(--emerald-bright); letter-spacing:1px;}
+
+  /* ---------- Investments ---------- */
+  .invest-tier{
+    border:1px solid var(--line); border-radius:10px; padding:16px; background:var(--panel-2);
+  }
+  .invest-tier h3{margin:0 0 4px; font-family:var(--display); font-size:16px;}
+  .invest-tier .range{font-family:var(--mono); font-size:11px; color:var(--ink-faint); margin-bottom:12px;}
+  .active-invest{
+    display:flex; justify-content:space-between; align-items:center; background:#0d1116; border:1px solid var(--line);
+    border-radius:8px; padding:10px 14px; margin-bottom:8px; font-size:12.5px;
+  }
+  .progress{height:6px; background:#20262e; border-radius:4px; overflow:hidden; width:120px;}
+  .progress > div{height:100%; background:var(--gold);}
+
+  /* ---------- Toasts ---------- */
+  #toasts{position:fixed; top:16px; right:16px; z-index:999; display:flex; flex-direction:column; gap:8px; max-width:320px;}
+  .toast{
+    background:#14181f; border:1px solid var(--line); border-left:4px solid var(--gold-bright);
+    padding:12px 14px; border-radius:8px; font-size:13px; box-shadow:0 10px 30px rgba(0,0,0,0.5);
+    animation:slidein .25s ease;
+  }
+  .toast.good{border-left-color:var(--emerald-bright);}
+  .toast.bad{border-left-color:var(--red-bright);}
+  @keyframes slidein{from{opacity:0; transform:translateX(20px);} to{opacity:1; transform:translateX(0);}}
+
+  .money-pop{position:fixed; font-family:var(--display); font-weight:800; font-size:22px; pointer-events:none; z-index:1000; animation:popup 1.1s ease forwards;}
+  .money-pop.good{color:var(--emerald-bright);}
+  .money-pop.bad{color:var(--red-bright);}
+  @keyframes popup{0%{opacity:0; transform:translateY(0) scale(0.8);} 15%{opacity:1; transform:translateY(-10px) scale(1.05);} 80%{opacity:1;} 100%{opacity:0; transform:translateY(-50px) scale(1);}}
+
+  .empty{color:var(--ink-faint); font-size:13px; font-style:italic;}
+
+  /* modal */
+  #modalOverlay{position:fixed; inset:0; background:rgba(4,5,7,0.75); display:none; align-items:center; justify-content:center; z-index:1100; padding:20px;}
+  #modalOverlay.show{display:flex;}
+  #modalBox{background:var(--panel); border:1px solid var(--gold); border-radius:14px; padding:32px; max-width:460px; text-align:center;}
+  #modalBox h2{font-family:var(--display); font-size:26px; margin:0 0 10px; color:var(--gold-bright);}
+  #modalBox p{color:var(--ink-dim); font-size:14px; line-height:1.5;}
+</style>
+</head>
+<body>
+
+<div id="toasts"></div>
+<div id="modalOverlay"><div id="modalBox"></div></div>
+
+<div id="app">
+
+  <div class="titlebar">
+    <div>
+      <h1>ALL IN RISK</h1>
+      <div class="tag">Every decision has a consequence</div>
+    </div>
+    <div class="row" style="gap:8px;">
+      <button class="btn" id="helpBtn" title="How to play"><span id="helpIcon"></span> How to Play</button>
+      <button class="btn" id="muteBtn" title="Toggle sound"><span id="muteIcon"></span> Sound</button>
+      <button class="btn danger" id="resetBtn" title="Erase saved progress"><span id="resetIcon"></span> Reset</button>
+      <div class="day-chip">DAY <b id="dayNum">1</b></div>
+    </div>
+  </div>
+
+  <div class="hud">
+    <div class="stat cash"><div class="label">Cash</div><div class="value" id="hudCash">$0</div></div>
+    <div class="stat debt"><div class="label">Debt</div><div class="value" id="hudDebt">$0</div></div>
+    <div class="stat worth"><div class="label">Net Worth</div><div class="value" id="hudWorth">$0</div></div>
+    <div class="stat income"><div class="label">Daily Income</div><div class="value" id="hudIncome">$0</div></div>
+    <div class="stat risk"><div class="label">All-In Risk</div><div class="value" id="hudRisk">0%</div>
+      <div class="risk-bar"><div id="riskFill" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-view="home">Home</button>
+    <button class="tab" data-view="casino">Roulette</button>
+    <button class="tab locked" data-view="blackjack">Blackjack 🔒 $50K</button>
+    <button class="tab" data-view="slots">Slots</button>
+    <button class="tab" data-view="dice">Dice</button>
+    <button class="tab locked" data-view="craps">Craps 🔒 $25K</button>
+    <button class="tab locked" data-view="horses">Horse Racing 🔒 $75K</button>
+    <button class="tab" data-view="bank">Bank &amp; Loans</button>
+    <button class="tab" data-view="invest">Investments</button>
+    <button class="tab" data-view="ganmerch">Gan-Merch</button>
+    <button class="tab" data-view="stats">Statistics</button>
+  </div>
+
+  <!-- HOME -->
+  <div class="view active" id="view-home">
+    <div class="panel" style="border-color:var(--gold);">
+      <h2>What To Do Next</h2>
+      <div class="sub">This updates as you play — it always points at your next move.</div>
+      <div id="nextStepsList" style="font-size:13.5px; color:var(--ink); line-height:1.9;"></div>
+    </div>
+    <div class="panel">
+      <h2>The Debt</h2>
+      <div class="sub" id="friendLine">You owe $10,000,000. Your friend says the casino downtown pays fast — if you're lucky.</div>
+      <div class="row">
+        <button class="btn primary" id="advanceDayBtn">Advance to Next Day →</button>
+        <span class="empty" id="advanceHint">Collect your Gan-Merch income first — it's sitting in the Gan-Merch tab.</span>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="panel">
+        <h2>Quick Debt Payment</h2>
+        <div class="sub">Pay down your personal debt directly from cash on hand.</div>
+        <label class="field">Amount</label>
+        <div class="row">
+          <input type="number" id="payDebtAmt" min="0" step="100" placeholder="0">
+          <button class="btn gold" id="payDebtBtn">Pay Debt</button>
+        </div>
+        <div class="quickbets">
+          <button class="btn" data-paypct="0.25">25%</button>
+          <button class="btn" data-paypct="0.5">50%</button>
+          <button class="btn" data-paypct="1">All Cash</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Milestones</h2>
+        <div class="sub">Story beats unlock as your net worth grows.</div>
+        <div id="milestoneList" style="font-size:13px; color:var(--ink-dim);"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CASINO / ROULETTE -->
+  <div class="view" id="view-casino">
+    <div class="panel">
+      <h2>Roulette</h2>
+      <div class="sub">Red or black, 50/50, pays 2:1. Simple, fast, and still a coin flip with your money.</div>
+      <div class="wheel-wrap">
+        <div class="pointer">▼</div>
+        <div id="wheel"></div>
+      </div>
+      <div style="text-align:center; font-family:var(--mono); font-size:13px; color:var(--ink-dim); margin-bottom:10px;" id="rouletteResultText">Place your bet.</div>
+      <div class="bet-types" id="betTypes"></div>
+      <label class="field">Stake</label>
+      <div class="row">
+        <input type="number" id="rouletteStake" min="1" step="10" value="100">
+        <button class="btn gold" id="spinBtn">Spin the Wheel</button>
+      </div>
+      <div class="quickbets">
+        <button class="btn" data-betpct="0.1">10%</button>
+        <button class="btn" data-betpct="0.5">Half Cash</button>
+        <button class="btn" data-betpct="1">All Cash</button>
+        <button class="btn allin" id="allInSpinBtn">ALL IN</button>
+      </div>
+      <div class="feed" id="rouletteFeed"></div>
+    </div>
+  </div>
+
+  <!-- SLOTS -->
+  <div class="view" id="view-slots">
+    <div class="panel">
+      <h2>Slots</h2>
+      <div class="sub">Match three symbols. Heavily luck-based, fast, and merciless.</div>
+      <div class="table-felt" style="text-align:center;">
+        <div id="slotReels" style="display:flex; justify-content:center; gap:10px; font-size:52px; margin:10px 0;">
+          <div class="card" style="width:74px;height:90px;font-size:36px;">🍒</div>
+          <div class="card" style="width:74px;height:90px;font-size:36px;">🍋</div>
+          <div class="card" style="width:74px;height:90px;font-size:36px;">🔔</div>
+        </div>
+      </div>
+      <label class="field">Stake</label>
+      <div class="row">
+        <input type="number" id="slotStake" min="1" step="10" value="50">
+        <button class="btn gold" id="slotSpinBtn">Pull the Lever</button>
+      </div>
+      <div class="quickbets">
+        <button class="btn" data-slotpct="0.1">10%</button>
+        <button class="btn" data-slotpct="0.5">Half Cash</button>
+        <button class="btn" data-slotpct="1">All Cash</button>
+      </div>
+      <div class="feed" id="slotFeed"></div>
+    </div>
+  </div>
+
+  <!-- DICE -->
+  <div class="view" id="view-dice">
+    <div class="panel">
+      <h2>Dice</h2>
+      <div class="sub">Predict where a roll of 1–100 will land. Tighter guesses pay more.</div>
+      <div style="text-align:center; margin:14px 0;">
+        <div id="diceResult" style="font-family:var(--display); font-size:44px; font-weight:800; color:var(--gold-bright);">--</div>
+      </div>
+      <div class="bet-types" id="diceModes"></div>
+      <label class="field">Stake</label>
+      <div class="row">
+        <input type="number" id="diceStake" min="1" step="10" value="100">
+        <button class="btn gold" id="diceRollBtn">Roll the Dice</button>
+      </div>
+      <div class="quickbets">
+        <button class="btn" data-dicepct="0.1">10%</button>
+        <button class="btn" data-dicepct="0.5">Half Cash</button>
+        <button class="btn" data-dicepct="1">All Cash</button>
+      </div>
+      <div class="feed" id="diceFeed"></div>
+    </div>
+  </div>
+
+  <!-- CRAPS -->
+  <div class="view" id="view-craps">
+    <div class="panel">
+      <h2>Craps</h2>
+      <div class="sub">Pass Line: win on 7 or 11, lose on 2, 3, or 12. Any other roll sets a point you must repeat before a 7.</div>
+      <div style="text-align:center; margin:14px 0;">
+        <div id="crapsResult" style="font-family:var(--display); font-size:44px; font-weight:800; color:var(--gold-bright);">--</div>
+        <div id="crapsPointLine" style="font-family:var(--mono); font-size:12px; color:var(--ink-faint);"></div>
+      </div>
+      <label class="field">Stake</label>
+      <div class="row">
+        <input type="number" id="crapsStake" min="1" step="10" value="100">
+        <button class="btn gold" id="crapsRollBtn">Roll</button>
+      </div>
+      <div class="feed" id="crapsFeed"></div>
+    </div>
+  </div>
+
+  <!-- HORSE RACING -->
+  <div class="view" id="view-horses">
+    <div class="panel">
+      <h2>Horse Racing</h2>
+      <div class="sub">Pick a horse. Longer odds pay more, but win less often.</div>
+      <div id="horseList" class="grid3" style="margin-bottom:14px;"></div>
+      <label class="field">Stake</label>
+      <div class="row">
+        <input type="number" id="horseStake" min="1" step="10" value="200">
+        <button class="btn gold" id="horseRaceBtn">Run the Race</button>
+      </div>
+      <div class="feed" id="horseFeed"></div>
+    </div>
+  </div>
+
+  <!-- BLACKJACK -->
+  <div class="view" id="view-blackjack">
+    <div class="panel">
+      <h2>Blackjack</h2>
+      <div class="sub">Beat the dealer without going over 21. Blackjack pays 3:2.</div>
+      <div class="table-felt">
+        <div class="hand-label">Dealer <span class="hand-total" id="dealerTotal"></span></div>
+        <div class="hand-row" id="dealerHand"></div>
+        <div class="hand-label">You <span class="hand-total" id="playerTotal"></span></div>
+        <div class="hand-row" id="playerHand"></div>
+      </div>
+      <div class="row" id="bjBetRow">
+        <label class="field" style="margin:0;">Bet</label>
+        <input type="number" id="bjStake" min="1" step="10" value="100" style="width:140px;">
+        <button class="btn gold" id="bjDealBtn">Deal</button>
+      </div>
+      <div class="row" id="bjActionRow" style="display:none; margin-top:10px;">
+        <button class="btn primary" id="bjHitBtn">Hit</button>
+        <button class="btn" id="bjStandBtn">Stand</button>
+        <button class="btn danger" id="bjDoubleBtn">Double Down</button>
+      </div>
+      <div class="feed" id="bjFeed"></div>
+    </div>
+  </div>
+
+  <!-- BANK / LOANS -->
+  <div class="view" id="view-bank">
+    <div class="panel">
+      <h2>Your Loans</h2>
+      <div class="sub">Every active loan requires a payment each day it comes due. Miss enough and consequences escalate.</div>
+      <div id="activeLoans"><div class="empty">No active loans.</div></div>
+    </div>
+    <div class="panel">
+      <h2>Lenders</h2>
+      <div class="sub">Bigger lenders offer more cash — at a steeper price.</div>
+      <div id="lenderList"></div>
+    </div>
+  </div>
+
+  <!-- INVESTMENTS -->
+  <div class="view" id="view-invest">
+    <div class="panel">
+      <h2>Investment Office</h2>
+      <div class="sub">Money grows here without gambling — but you have to wait, and risk still applies.</div>
+      <div id="activeInvestments"></div>
+    </div>
+    <div class="panel">
+      <h2>Open a New Position</h2>
+      <div class="grid3" id="investTiers"></div>
+    </div>
+  </div>
+
+  <!-- GAN-MERCH -->
+  <div class="view" id="view-ganmerch">
+    <div class="panel" id="ganmerchPanel"></div>
+    <div class="panel">
+      <h2>Upgrades</h2>
+      <div class="sub">Grow Gan-Merch's daily income with products, stores, and marketing.</div>
+      <div class="grid3" id="upgradeGrid"></div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="view" id="view-stats">
+    <div class="panel">
+      <h2>Statistics</h2>
+      <div id="statsList" style="font-size:13px;"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================= ICONS (inline SVG, no emoji) ============================= */
+const ICONS = {
+  soundOn: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="vertical-align:-3px;"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M17 8.5c1.2 1 1.2 6 0 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M19.5 6c2.4 2.2 2.4 9.8 0 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+  soundOff: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="vertical-align:-3px;"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+  help: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="vertical-align:-3px;"><circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.6"/><path d="M9.5 9.2a2.6 2.6 0 1 1 3.7 2.4c-.9.5-1.2 1-1.2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="17" r="1.05" fill="currentColor"/></svg>`,
+  reset: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="vertical-align:-3px;"><path d="M20 12a8 8 0 1 1-2.6-5.9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20 4v5h-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  dotRed: `<svg width="13" height="13" viewBox="0 0 24 24" style="vertical-align:-2px;"><circle cx="12" cy="12" r="10" fill="#c0463a"/></svg>`,
+  dotBlack: `<svg width="13" height="13" viewBox="0 0 24 24" style="vertical-align:-2px;"><circle cx="12" cy="12" r="10" fill="#1a1e24" stroke="#3a4048" stroke-width="1"/></svg>`,
+  cherry: `<svg width="34" height="34" viewBox="0 0 24 24"><path d="M9 14a3.2 3.2 0 1 0 0 6.4A3.2 3.2 0 0 0 9 14z" fill="#c0463a"/><path d="M16 12a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z" fill="#c0463a"/><path d="M9.4 15.2C9.8 10 11.5 5.8 16.5 3.5" stroke="#2e8b47" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M16.5 3.5c1.6-.4 3 .1 3.6 1" stroke="#2e8b47" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>`,
+  lemon: `<svg width="34" height="34" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8.5" ry="6.4" fill="#e0c23e" transform="rotate(-25 12 12)"/><path d="M4.2 8.2c1-1.4 2-1.6 3-.4M19.8 15.8c-1 1.4-2 1.6-3 .4" stroke="#b89b1f" stroke-width="1.2" stroke-linecap="round"/></svg>`,
+  bell: `<svg width="34" height="34" viewBox="0 0 24 24"><path d="M12 3.5c-3 0-5 2.3-5 5.4v3l-1.7 3.2h13.4L17 11.9v-3c0-3.1-2-5.4-5-5.4z" fill="#d8b45e"/><circle cx="12" cy="19" r="1.7" fill="#d8b45e"/><rect x="11.1" y="1.6" width="1.8" height="2.2" rx="0.9" fill="#d8b45e"/></svg>`,
+  star: `<svg width="34" height="34" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.1 6.6.7-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.2 1.3-6.6-4.9-4.6 6.6-.7z" fill="#f0d38a"/></svg>`,
+  diamond: `<svg width="34" height="34" viewBox="0 0 24 24"><path d="M12 2l6 7-6 13-6-13z" fill="#45c99a"/><path d="M6 9h12M12 2l-3 7 3 13 3-13z" stroke="#0e1a16" stroke-width="0.6" fill="none"/></svg>`,
+  seven: `<svg width="34" height="34" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="#c0463a"/><path d="M8 7h8l-4.5 10" stroke="#f4f0e6" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  party: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" style="vertical-align:-2px;"><path d="M4 20l3-9 9 3-9 6z" fill="#d8b45e"/><path d="M13 4l1.5 2.6M17 3l.6 3M20 7l-2.6 1.5" stroke="#d8b45e" stroke-width="1.4" stroke-linecap="round"/></svg>`,
+};
+
+document.getElementById('helpIcon').innerHTML = ICONS.help;
+document.getElementById('muteIcon').innerHTML = ICONS.soundOn;
+document.getElementById('resetIcon').innerHTML = ICONS.reset;
+
+/* ============================= SOUND ENGINE (synthesized, no files needed) ============================= */
+let audioCtx = null;
+let soundOn = true;
+let musicNodes = null;
+function getCtx(){
+  if(!audioCtx){ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function tone(freq, start, dur, type, gainPeak){
+  const ctx = getCtx();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type || 'sine';
+  osc.frequency.setValueAtTime(freq, ctx.currentTime + start);
+  gain.gain.setValueAtTime(0, ctx.currentTime + start);
+  gain.gain.linearRampToValueAtTime(gainPeak||0.12, ctx.currentTime + start + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + start + dur);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(ctx.currentTime + start);
+  osc.stop(ctx.currentTime + start + dur + 0.02);
+}
+function playClick(){ if(!soundOn) return; tone(880, 0, 0.05, 'square', 0.05); }
+function playChime(){
+  if(!soundOn) return;
+  [523.25,659.25,783.99,1046.5].forEach((f,i)=> tone(f, i*0.09, 0.35, 'triangle', 0.09));
+}
+function playSpinSound(){
+  if(!soundOn) return;
+  const ctx = getCtx();
+  for(let i=0;i<10;i++) tone(200+Math.random()*300, i*0.09, 0.08, 'square', 0.04);
+}
+function playWinSound(){
+  if(!soundOn) return;
+  [440,554.37,659.25,880].forEach((f,i)=> tone(f, i*0.08, 0.3, 'triangle', 0.11));
+}
+function playLoseSound(){
+  if(!soundOn) return;
+  tone(220, 0, 0.25, 'sawtooth', 0.09);
+  tone(160, 0.12, 0.35, 'sawtooth', 0.09);
+}
+function padTone(freq, start, dur, gainPeak, type){
+  const ctx = getCtx();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type || 'triangle';
+  osc.frequency.setValueAtTime(freq, ctx.currentTime + start);
+  gain.gain.setValueAtTime(0, ctx.currentTime + start);
+  gain.gain.linearRampToValueAtTime(gainPeak, ctx.currentTime + start + dur*0.25);
+  gain.gain.linearRampToValueAtTime(0, ctx.currentTime + start + dur);
+  osc.connect(gain).connect(musicMaster);
+  osc.start(ctx.currentTime + start);
+  osc.stop(ctx.currentTime + start + dur + 0.05);
+}
+let musicMaster = null;
+function startMusic(){
+  if(musicNodes || !soundOn) return;
+  const ctx = getCtx();
+  musicMaster = ctx.createGain();
+  musicMaster.gain.value = 0.09;
+  musicMaster.connect(ctx.destination);
+
+  // A slow, moody lounge progression: Am7 - Dm7 - G7 - Cmaj7, looping.
+  const chords = [
+    [220.00,261.63,329.63,392.00],   // A C E G  (Am7)
+    [146.83,174.61,220.00,261.63],   // D F A C  (Dm7)
+    [196.00,246.94,293.66,349.23],   // G B D F  (G7)
+    [130.81,164.81,196.00,246.94],   // C E G B  (Cmaj7)
+  ];
+  const bassNotes = [110.00, 73.42, 98.00, 65.41];
+  const barLength = 3.6; // seconds per chord
+  let bar = 0;
+  const beatLen = 0.02;
+
+  function scheduleBar(startOffset){
+    const chord = chords[bar % chords.length];
+    const bass = bassNotes[bar % bassNotes.length];
+    // pad chord, soft attack, long sustain
+    chord.forEach((f,i)=> padTone(f, startOffset, barLength*0.95, 0.045, 'triangle'));
+    // walking bass, two notes per bar
+    padTone(bass, startOffset, barLength*0.48, 0.07, 'sine');
+    padTone(bass*1.5, startOffset + barLength*0.5, barLength*0.45, 0.05, 'sine');
+    // occasional shimmer note for a casino sparkle
+    if(bar % 2 === 0) padTone(chord[3]*2, startOffset + barLength*0.25, 0.6, 0.03, 'sine');
+    bar++;
+  }
+
+  scheduleBar(0);
+  const interval = setInterval(()=>{
+    if(!soundOn) return;
+    scheduleBar(0);
+  }, barLength*1000);
+  musicNodes = { interval };
+}
+function stopMusic(){
+  if(musicNodes){ clearInterval(musicNodes.interval); if(musicMaster) musicMaster.disconnect(); musicNodes = null; musicMaster = null; }
+}
+document.getElementById('muteBtn').addEventListener('click', ()=>{
+  soundOn = !soundOn;
+  document.getElementById('muteIcon').innerHTML = soundOn ? ICONS.soundOn : ICONS.soundOff;
+  document.getElementById('muteBtn').lastChild.textContent = soundOn ? ' Sound' : ' Muted';
+  if(soundOn) startMusic(); else stopMusic();
+});
+// Browsers require a user gesture before audio can start — catch the first interaction anywhere.
+function initAudioOnce(){
+  getCtx();
+  startMusic();
+  document.body.removeEventListener('click', initAudioOnce);
+  document.body.removeEventListener('keydown', initAudioOnce);
+  document.body.removeEventListener('touchstart', initAudioOnce);
+}
+document.body.addEventListener('click', initAudioOnce, {once:true});
+document.body.addEventListener('keydown', initAudioOnce, {once:true});
+document.body.addEventListener('touchstart', initAudioOnce, {once:true});
+
+/* ============================= STATE ============================= */
+const state = {
+  day: 1,
+  cash: 500,
+  debt: 10000000,
+  riskLevel: 8,
+  ganmerch: { unlocked: false, daily: 0, collected: true, upgrades: {} },
+  loans: [], // {id, lender, principal, balance, rate, dueEveryDays, nextDue}
+  investments: [], // {id, tier, amount, daysLeft, totalDays, resultLow, resultHigh}
+  milestonesHit: {},
+  stats: {
+    totalEarned:0, totalLost:0, totalGambled:0, largestBet:0, largestWin:0, largestLoss:0,
+    totalDebtRepaid:0, totalDebtTaken:0, roulette:{played:0,won:0,lost:0,wagered:0,won$:0},
+    blackjack:{played:0,won:0,lost:0,push:0}, highestNetWorth:-10000000
+  },
+  bjUnlocked:false,
+  ganmerchUpgradesOwned:new Set()
+};
+
+const fmt = n => {
+  const neg = n < 0;
+  n = Math.abs(Math.round(n));
+  let s;
+  if(n >= 1e9) s = '$' + (n/1e9).toFixed(2) + 'B';
+  else if(n >= 1e6) s = '$' + (n/1e6).toFixed(2) + 'M';
+  else s = '$' + n.toLocaleString('en-US');
+  return (neg ? '-' : '') + s;
+};
+
+function netWorth(){
+  const investVal = state.investments.reduce((a,i)=>a+i.amount,0);
+  return state.cash + investVal + state.ganmerch.value() - state.debt;
+}
+
+state.ganmerch.value = function(){
+  let v = 20000; // base valuation once founded
+  if(!this.unlocked) return 0;
+  v += this.daily * 90;
+  return v;
+};
+
+/* ============================= TOASTS ============================= */
+function toast(msg, kind){
+  const box = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = 'toast' + (kind ? ' '+kind : '');
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(()=>{ el.style.transition='opacity .3s'; el.style.opacity='0'; setTimeout(()=>el.remove(),300); }, 3200);
+}
+function moneyPop(amount, x, y){
+  const el = document.createElement('div');
+  el.className = 'money-pop ' + (amount >= 0 ? 'good':'bad');
+  el.textContent = (amount>=0?'+':'') + fmt(amount);
+  el.style.left = x+'px'; el.style.top = y+'px';
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(), 1150);
+}
+function modal(title, html){
+  const box = document.getElementById('modalBox');
+  box.innerHTML = `<h2>${title}</h2><p>${html}</p><button class="btn gold" id="modalCloseBtn" style="margin-top:14px;">Continue</button>`;
+  document.getElementById('modalOverlay').classList.add('show');
+  document.getElementById('modalCloseBtn').onclick = ()=> document.getElementById('modalOverlay').classList.remove('show');
+}
+
+/* ============================= RENDER: HUD ============================= */
+function renderHud(){
+  document.getElementById('dayNum').textContent = state.day;
+  document.getElementById('hudCash').textContent = fmt(state.cash);
+  document.getElementById('hudDebt').textContent = fmt(state.debt);
+  const nw = netWorth();
+  document.getElementById('hudWorth').textContent = fmt(nw);
+  document.getElementById('hudWorth').style.color = nw >= 0 ? 'var(--emerald-bright)' : 'var(--red-bright)';
+  document.getElementById('hudIncome').textContent = fmt(state.ganmerch.daily) + '/day';
+  document.getElementById('hudRisk').textContent = Math.round(state.riskLevel) + '%';
+  document.getElementById('riskFill').style.width = Math.min(100,state.riskLevel)+'%';
+  if(nw > state.stats.highestNetWorth) state.stats.highestNetWorth = nw;
+
+  // blackjack unlock
+  const bjTab = document.querySelector('.tab[data-view="blackjack"]');
+  if(netWorth() >= 50000){
+    if(!state.bjUnlocked){ state.bjUnlocked = true; toast('Blackjack unlocked at the casino!','good'); playChime(); }
+    bjTab.classList.remove('locked'); bjTab.textContent = 'Blackjack';
+  }
+  const crapsTab = document.querySelector('.tab[data-view="craps"]');
+  if(netWorth() >= 25000){
+    if(!state.crapsUnlocked){ state.crapsUnlocked = true; toast('Craps unlocked!','good'); playChime(); }
+    crapsTab.classList.remove('locked'); crapsTab.textContent = 'Craps';
+  }
+  const horsesTab = document.querySelector('.tab[data-view="horses"]');
+  if(netWorth() >= 75000){
+    if(!state.horsesUnlocked){ state.horsesUnlocked = true; toast('Horse Racing unlocked!','good'); playChime(); }
+    horsesTab.classList.remove('locked'); horsesTab.textContent = 'Horse Racing';
+  }
+  checkMilestones();
+  checkWin();
+}
+
+function adjustRisk(delta){
+  state.riskLevel = Math.max(0, Math.min(100, state.riskLevel + delta));
+}
+
+/* ============================= MILESTONES ============================= */
+const MILESTONES = [
+  {id:'m50k', at:50000, text:'You crossed $50,000. Blackjack tables just opened up to you.'},
+  {id:'m100k', at:100000, text:'$100,000. Your friend says people are starting to notice.'},
+  {id:'m500k', at:500000, text:'$500,000. The loan sharks have stopped calling — for now.'},
+  {id:'m1m', at:1000000, text:'$1,000,000. You could almost forget about the debt. Almost.'},
+  {id:'m5m', at:5000000, text:'$5,000,000. Half the debt, gone.'},
+];
+function checkMilestones(){
+  const nw = netWorth();
+  MILESTONES.forEach(m=>{
+    if(!state.milestonesHit[m.id] && nw >= m.at){
+      state.milestonesHit[m.id] = true;
+      modal('Milestone Reached', m.text);
+    }
+  });
+  const list = document.getElementById('milestoneList');
+  if(list) list.innerHTML = MILESTONES.map(m=>{
+    const hit = state.milestonesHit[m.id];
+    return `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);">
+      <span style="color:${hit?'var(--gold-bright)':'var(--ink-faint)'}">${fmt(m.at)} net worth</span>
+      <span>${hit?'✓ reached':'—'}</span></div>`;
+  }).join('');
+}
+function checkWin(){
+  if(state.debt <= 0 && !state.wonShown){
+    state.wonShown = true;
+    modal('DEBT PAID — YOU\'RE FREE', `You escaped the $10,000,000 debt in ${state.day} days. Net worth: ${fmt(netWorth())}. Keep playing to chase real wealth.`);
+  }
+}
+
+/* ============================= TABS ============================= */
+document.getElementById('tabs').addEventListener('click', e=>{
+  const btn = e.target.closest('.tab');
+  if(!btn || btn.classList.contains('locked')) {
+    const reqs = {blackjack:'$50,000', craps:'$25,000', horses:'$75,000'};
+    if(btn) toast(`Reach ${reqs[btn.dataset.view]||'more'} net worth to unlock this.`,'bad');
+    return;
+  }
+  playClick();
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+btn.dataset.view).classList.add('active');
+});
+
+/* ============================= HOME: DEBT PAYMENT ============================= */
+document.getElementById('payDebtBtn').addEventListener('click', ()=>{
+  const amt = Math.min(parseFloat(document.getElementById('payDebtAmt').value)||0, state.cash, state.debt);
+  if(amt <= 0){ toast('Enter a valid amount.','bad'); return; }
+  state.cash -= amt; state.debt -= amt;
+  state.stats.totalDebtRepaid += amt;
+  adjustRisk(-amt/200000);
+  toast(`Paid ${fmt(amt)} toward your debt.`,'good');
+  document.getElementById('payDebtAmt').value='';
+  renderAll();
+});
+document.querySelectorAll('[data-paypct]').forEach(b=>b.addEventListener('click', ()=>{
+  document.getElementById('payDebtAmt').value = Math.floor(state.cash * parseFloat(b.dataset.paypct));
+}));
+document.getElementById('advanceDayBtn').addEventListener('click', advanceDay);
+
+function advanceDay(){
+  state.day++;
+  // investments tick
+  state.investments = state.investments.filter(inv=>{
+    inv.daysLeft--;
+    if(inv.daysLeft <= 0){
+      const roll = Math.random();
+      let mult;
+      if(inv.tier==='safe') mult = 1.08 + Math.random()*0.04;
+      else if(inv.tier==='medium') mult = roll<0.25?0.5:(roll<0.6?1.4:(roll<0.9?2.0:3.5));
+      else mult = roll<0.35?0:(roll<0.6?0.5:(roll<0.85?2.5:8));
+      const payout = inv.amount * mult;
+      state.cash += payout;
+      state.stats.totalEarned += Math.max(0,payout-inv.amount);
+      if(payout < inv.amount) state.stats.totalLost += inv.amount-payout;
+      toast(`Investment matured: ${fmt(inv.amount)} → ${fmt(payout)}`, payout>=inv.amount?'good':'bad');
+      return false;
+    }
+    return true;
+  });
+  // loans due
+  state.loans.forEach(loan=>{
+    loan.nextDue--;
+    if(loan.nextDue <= 0){
+      const payment = Math.round(loan.balance * loan.rate + loan.balance*0.03);
+      if(state.cash >= payment){
+        state.cash -= payment;
+        loan.balance -= Math.round(loan.balance*0.03);
+        toast(`Loan payment to ${loan.lender}: ${fmt(payment)}`, 'bad');
+      } else {
+        loan.balance = Math.round(loan.balance * (1+loan.rate*1.5));
+        adjustRisk(6);
+        toast(`Missed payment to ${loan.lender}! Balance grew to ${fmt(loan.balance)}.`, 'bad');
+      }
+      loan.nextDue = loan.dueEveryDays;
+    }
+  });
+  state.loans = state.loans.filter(l=>l.balance > 1);
+  // ganmerch new day
+  if(state.ganmerch.unlocked) state.ganmerch.collected = false;
+  toast(`Day ${state.day} begins.`);
+  adjustRisk(-1);
+  renderAll();
+}
+
+/* ============================= ROULETTE (Red/Black only) ============================= */
+let selectedBet = 'red';
+function renderBetTypes(){
+  document.getElementById('betTypes').innerHTML = `
+    <button class="bet-type${selectedBet==='red'?' selected':''}" data-bet="red" style="border-color:${selectedBet==='red'?'var(--red-bright)':''}">${ICONS.dotRed} Red<span class="odds">pays 2:1</span></button>
+    <button class="bet-type${selectedBet==='black'?' selected':''}" data-bet="black">${ICONS.dotBlack} Black<span class="odds">pays 2:1</span></button>
+  `;
+}
+renderBetTypes();
+document.getElementById('betTypes').addEventListener('click', e=>{
+  const b = e.target.closest('.bet-type'); if(!b) return;
+  selectedBet = b.dataset.bet; renderBetTypes(); playClick();
+});
+document.querySelectorAll('[data-betpct]').forEach(b=>b.addEventListener('click', ()=>{
+  document.getElementById('rouletteStake').value = Math.max(1,Math.floor(state.cash * parseFloat(b.dataset.betpct)));
+  playClick();
+}));
+document.getElementById('allInSpinBtn').addEventListener('click', ()=>{
+  document.getElementById('rouletteStake').value = Math.floor(state.cash);
+  spin();
+});
+document.getElementById('spinBtn').addEventListener('click', spin);
+
+let spinning = false;
+function spin(){
+  if(spinning) return;
+  const stake = Math.floor(parseFloat(document.getElementById('rouletteStake').value)||0);
+  if(stake <= 0){ toast('Enter a stake first.','bad'); return; }
+  if(stake > state.cash){ toast("You don't have that much cash.",'bad'); return; }
+  spinning = true;
+  state.cash -= stake;
+  renderHud();
+  playSpinSound();
+  const color = Math.random() < 0.5 ? 'red' : 'black';
+  const win = color === selectedBet;
+  const wheel = document.getElementById('wheel');
+  // Wheel: red occupies 0-180deg (center 90deg), black occupies 180-360deg (center 270deg), measured clockwise from the pointer at top.
+  // Rotating the wheel by theta moves the point that was at angle a to (a+theta) mod 360. We want the winning
+  // color's center to land at 0deg (under the pointer), so theta ≡ -center (mod 360).
+  const center = color === 'red' ? 90 : 270;
+  const jitter = (Math.random()*70) - 35; // stay within the half so it doesn't cross into the other color
+  const spins = 5 + Math.floor(Math.random()*3);
+  const finalAngle = spins*360 + (360 - center) + jitter;
+  wheel.style.transform = `rotate(${finalAngle}deg)`;
+  document.getElementById('spinBtn').disabled = true;
+  document.getElementById('rouletteResultText').textContent = 'Spinning…';
+  setTimeout(()=>{
+    let payout = 0;
+    const colorLabel = color === 'red' ? 'Red' : 'Black';
+    document.getElementById('rouletteResultText').textContent = `Landed on ${colorLabel}`;
+    if(win){
+      payout = stake * 2;
+      state.cash += payout;
+      state.stats.roulette.won++; state.stats.roulette.won$ += payout-stake;
+      state.stats.totalEarned += payout - stake;
+      if(payout-stake > state.stats.largestWin) state.stats.largestWin = payout-stake;
+      feedLine('rouletteFeed', `${colorLabel} — won: +${fmt(payout-stake)}`, 'win');
+      toast(`You won ${fmt(payout-stake)}!`, 'good');
+      playWinSound();
+    } else {
+      state.stats.roulette.lost++;
+      state.stats.totalLost += stake;
+      if(stake > state.stats.largestLoss) state.stats.largestLoss = stake;
+      feedLine('rouletteFeed', `${colorLabel} — lost: -${fmt(stake)}`, 'lose');
+      toast(`You lost ${fmt(stake)}.`, 'bad');
+      playLoseSound();
+    }
+    state.stats.roulette.played++; state.stats.roulette.wagered += stake;
+    state.stats.totalGambled += stake;
+    if(stake > state.stats.largestBet) state.stats.largestBet = stake;
+    adjustRisk(stake/Math.max(1,state.cash+stake) * 20);
+    spinning = false;
+    document.getElementById('spinBtn').disabled = false;
+    renderAll();
+    saveGame();
+  }, 3200);
+}
+
+/* ============================= SLOTS ============================= */
+const SLOT_SYMBOLS = ['cherry','lemon','bell','star','diamond','seven'];
+const SLOT_LABELS = {cherry:'Cherry', lemon:'Lemon', bell:'Bell', star:'Star', diamond:'Diamond', seven:'Seven'};
+const SLOT_PAYOUTS = {cherry:2, lemon:3, bell:5, star:10, diamond:25, seven:50};
+document.querySelectorAll('[data-slotpct]').forEach(b=>b.addEventListener('click', ()=>{
+  document.getElementById('slotStake').value = Math.max(1,Math.floor(state.cash * parseFloat(b.dataset.slotpct)));
+  playClick();
+}));
+let slotSpinning = false;
+document.getElementById('slotSpinBtn').addEventListener('click', ()=>{
+  if(slotSpinning) return;
+  const stake = Math.floor(parseFloat(document.getElementById('slotStake').value)||0);
+  if(stake<=0){ toast('Enter a stake first.','bad'); return; }
+  if(stake>state.cash){ toast("You don't have that much cash.",'bad'); return; }
+  slotSpinning = true;
+  state.cash -= stake;
+  renderHud();
+  playSpinSound();
+  document.getElementById('slotSpinBtn').disabled = true;
+  const reelsEl = document.querySelectorAll('#slotReels .card');
+  let ticks = 0;
+  const spin = setInterval(()=>{
+    reelsEl.forEach(r=> r.innerHTML = ICONS[SLOT_SYMBOLS[Math.floor(Math.random()*SLOT_SYMBOLS.length)]]);
+    ticks++;
+    if(ticks > 14){
+      clearInterval(spin);
+      const result = [
+        SLOT_SYMBOLS[Math.floor(Math.random()*SLOT_SYMBOLS.length)],
+        SLOT_SYMBOLS[Math.floor(Math.random()*SLOT_SYMBOLS.length)],
+        SLOT_SYMBOLS[Math.floor(Math.random()*SLOT_SYMBOLS.length)]
+      ];
+      reelsEl.forEach((r,i)=> r.innerHTML = ICONS[result[i]]);
+      const resultLabel = result.map(r=>SLOT_LABELS[r]).join(' · ');
+      let payout = 0;
+      if(result[0]===result[1] && result[1]===result[2]){
+        payout = stake * SLOT_PAYOUTS[result[0]];
+      } else if(result[0]===result[1] || result[1]===result[2] || result[0]===result[2]){
+        payout = stake * 1.5;
+      }
+      state.stats.totalGambled += stake;
+      if(stake > state.stats.largestBet) state.stats.largestBet = stake;
+      if(payout > 0){
+        state.cash += payout;
+        state.stats.totalEarned += payout - stake;
+        if(payout-stake > state.stats.largestWin) state.stats.largestWin = payout-stake;
+        feedLine('slotFeed', `${resultLabel} — won: +${fmt(payout-stake)}`, 'win');
+        toast(`Slots win: +${fmt(payout-stake)}`,'good');
+        playWinSound();
+      } else {
+        state.stats.totalLost += stake;
+        if(stake > state.stats.largestLoss) state.stats.largestLoss = stake;
+        feedLine('slotFeed', `${result.join(' ')} — lost: -${fmt(stake)}`, 'lose');
+        toast(`Slots loss: -${fmt(stake)}`,'bad');
+        playLoseSound();
+      }
+      adjustRisk(stake/Math.max(1,state.cash+stake) * 15);
+      slotSpinning = false;
+      document.getElementById('slotSpinBtn').disabled = false;
+      renderAll();
+    }
+  }, 80);
+});
+
+/* ============================= DICE ============================= */
+const DICE_MODES = [
+  {id:'over50', label:'Roll Over 50', payout:1.95, check:n=>n>50},
+  {id:'under50', label:'Roll Under 50', payout:1.95, check:n=>n<50},
+  {id:'over80', label:'Roll Over 80', payout:4.7, check:n=>n>80},
+  {id:'under20', label:'Roll Under 20', payout:4.7, check:n=>n<20},
+  {id:'exact', label:'Exact Number (50)', payout:95, check:n=>n===50},
+];
+let selectedDice = 'over50';
+function renderDiceModes(){
+  document.getElementById('diceModes').innerHTML = DICE_MODES.map(m=>
+    `<button class="bet-type${m.id===selectedDice?' selected':''}" data-dicemode="${m.id}">${m.label}<span class="odds">pays ${m.payout}x</span></button>`
+  ).join('');
+}
+renderDiceModes();
+document.getElementById('diceModes').addEventListener('click', e=>{
+  const b = e.target.closest('.bet-type'); if(!b) return;
+  selectedDice = b.dataset.dicemode; renderDiceModes(); playClick();
+});
+document.querySelectorAll('[data-dicepct]').forEach(b=>b.addEventListener('click', ()=>{
+  document.getElementById('diceStake').value = Math.max(1,Math.floor(state.cash * parseFloat(b.dataset.dicepct)));
+  playClick();
+}));
+document.getElementById('diceRollBtn').addEventListener('click', ()=>{
+  const stake = Math.floor(parseFloat(document.getElementById('diceStake').value)||0);
+  if(stake<=0){ toast('Enter a stake first.','bad'); return; }
+  if(stake>state.cash){ toast("You don't have that much cash.",'bad'); return; }
+  state.cash -= stake;
+  renderHud();
+  playSpinSound();
+  const mode = DICE_MODES.find(m=>m.id===selectedDice);
+  const roll = Math.floor(Math.random()*100)+1;
+  const el = document.getElementById('diceResult');
+  let count = 0;
+  const anim = setInterval(()=>{
+    el.textContent = Math.floor(Math.random()*100)+1;
+    count++;
+    if(count>10){
+      clearInterval(anim);
+      el.textContent = roll;
+      const win = mode.check(roll);
+      state.stats.totalGambled += stake;
+      if(stake>state.stats.largestBet) state.stats.largestBet = stake;
+      if(win){
+        const payout = Math.round(stake*mode.payout);
+        state.cash += payout;
+        state.stats.totalEarned += payout-stake;
+        if(payout-stake>state.stats.largestWin) state.stats.largestWin = payout-stake;
+        feedLine('diceFeed', `Rolled ${roll} — won: +${fmt(payout-stake)}`, 'win');
+        toast(`Dice win: +${fmt(payout-stake)}`,'good');
+        playWinSound();
+      } else {
+        state.stats.totalLost += stake;
+        if(stake>state.stats.largestLoss) state.stats.largestLoss = stake;
+        feedLine('diceFeed', `Rolled ${roll} — lost: -${fmt(stake)}`, 'lose');
+        toast(`Dice loss: -${fmt(stake)}`,'bad');
+        playLoseSound();
+      }
+      adjustRisk(stake/Math.max(1,state.cash+stake) * 14);
+      renderAll();
+    }
+  }, 60);
+});
+
+/* ============================= CRAPS ============================= */
+let crapsPoint = null;
+function rollDie(){ return Math.floor(Math.random()*6)+1; }
+document.getElementById('crapsRollBtn').addEventListener('click', ()=>{
+  const stake = Math.floor(parseFloat(document.getElementById('crapsStake').value)||0);
+  if(!crapsPoint){
+    if(stake<=0){ toast('Enter a stake first.','bad'); return; }
+    if(stake>state.cash){ toast("You don't have that much cash.",'bad'); return; }
+    state.cash -= stake;
+    state.crapsStake = stake;
+    renderHud();
+  }
+  playSpinSound();
+  const d1 = rollDie(), d2 = rollDie(), total = d1+d2;
+  document.getElementById('crapsResult').textContent = `${d1} + ${d2} = ${total}`;
+  state.stats.totalGambled += state.crapsStake || stake;
+  if((state.crapsStake||stake) > state.stats.largestBet) state.stats.largestBet = state.crapsStake||stake;
+  if(!crapsPoint){
+    if(total===7 || total===11){
+      resolveCraps(true, `Natural ${total}!`);
+    } else if(total===2 || total===3 || total===12){
+      resolveCraps(false, `Craps out on ${total}.`);
+    } else {
+      crapsPoint = total;
+      document.getElementById('crapsPointLine').textContent = `Point set: ${crapsPoint}. Roll it again before a 7.`;
+      document.getElementById('crapsRollBtn').textContent = 'Roll Again';
+    }
+  } else {
+    if(total === crapsPoint){
+      resolveCraps(true, `Hit the point (${crapsPoint})!`);
+    } else if(total === 7){
+      resolveCraps(false, `Seven out. Point was ${crapsPoint}.`);
+    } else {
+      document.getElementById('crapsPointLine').textContent = `Point is ${crapsPoint}. Keep rolling.`;
+    }
+  }
+});
+function resolveCraps(win, msg){
+  const stake = state.crapsStake;
+  if(win){
+    const payout = stake*2;
+    state.cash += payout;
+    state.stats.totalEarned += payout-stake;
+    if(payout-stake>state.stats.largestWin) state.stats.largestWin = payout-stake;
+    feedLine('crapsFeed', `${msg} Won +${fmt(payout-stake)}`, 'win');
+    toast(`Craps win: +${fmt(payout-stake)}`,'good');
+    playWinSound();
+  } else {
+    state.stats.totalLost += stake;
+    if(stake>state.stats.largestLoss) state.stats.largestLoss = stake;
+    feedLine('crapsFeed', `${msg} Lost -${fmt(stake)}`, 'lose');
+    toast(`Craps loss: -${fmt(stake)}`,'bad');
+    playLoseSound();
+  }
+  adjustRisk(stake/Math.max(1,state.cash+stake) * 16);
+  crapsPoint = null;
+  state.crapsStake = 0;
+  document.getElementById('crapsPointLine').textContent = '';
+  document.getElementById('crapsRollBtn').textContent = 'Roll';
+  renderAll();
+}
+
+/* ============================= HORSE RACING ============================= */
+const HORSES = [
+  {name:'Lucky Bolt', odds:2, chance:0.42},
+  {name:'Midnight Runner', odds:4, chance:0.23},
+  {name:'Silver Comet', odds:8, chance:0.12},
+  {name:'Longshot Legend', odds:20, chance:0.045},
+];
+let selectedHorse = HORSES[0].name;
+function renderHorses(){
+  document.getElementById('horseList').innerHTML = HORSES.map(h=>`
+    <div class="upgrade-card ${selectedHorse===h.name?'owned':''}" data-horse="${h.name}" style="cursor:pointer;">
+      <h4>${h.name}</h4>
+      <div class="desc">Odds ${h.odds}:1</div>
+      <div class="meta">${selectedHorse===h.name?'Selected':'Tap to pick'}</div>
+    </div>`).join('');
+}
+renderHorses();
+document.getElementById('horseList').addEventListener('click', e=>{
+  const c = e.target.closest('[data-horse]'); if(!c) return;
+  selectedHorse = c.dataset.horse; renderHorses(); playClick();
+});
+document.getElementById('horseRaceBtn').addEventListener('click', ()=>{
+  const stake = Math.floor(parseFloat(document.getElementById('horseStake').value)||0);
+  if(stake<=0){ toast('Enter a stake first.','bad'); return; }
+  if(stake>state.cash){ toast("You don't have that much cash.",'bad'); return; }
+  state.cash -= stake;
+  renderHud();
+  playSpinSound();
+  const horse = HORSES.find(h=>h.name===selectedHorse);
+  document.getElementById('horseRaceBtn').disabled = true;
+  setTimeout(()=>{
+    const win = Math.random() < horse.chance;
+    state.stats.totalGambled += stake;
+    if(stake>state.stats.largestBet) state.stats.largestBet = stake;
+    if(win){
+      const payout = stake*(horse.odds+1);
+      state.cash += payout;
+      state.stats.totalEarned += payout-stake;
+      if(payout-stake>state.stats.largestWin) state.stats.largestWin = payout-stake;
+      feedLine('horseFeed', `${horse.name} wins! +${fmt(payout-stake)}`, 'win');
+      toast(`${horse.name} wins! +${fmt(payout-stake)}`,'good');
+      playWinSound();
+    } else {
+      state.stats.totalLost += stake;
+      if(stake>state.stats.largestLoss) state.stats.largestLoss = stake;
+      feedLine('horseFeed', `${horse.name} didn't place. -${fmt(stake)}`, 'lose');
+      toast(`${horse.name} lost. -${fmt(stake)}`,'bad');
+      playLoseSound();
+    }
+    adjustRisk(stake/Math.max(1,state.cash+stake) * 15);
+    document.getElementById('horseRaceBtn').disabled = false;
+    renderAll();
+  }, 1800);
+});
+function feedLine(id, text, cls){
+  const feed = document.getElementById(id);
+  const line = document.createElement('div'); line.className = cls; line.textContent = text;
+  feed.appendChild(line);
+  while(feed.children.length > 30) feed.removeChild(feed.firstChild);
+}
+
+/* ============================= BLACKJACK ============================= */
+let bj = null;
+function cardVal(c){ if(c.r==='A') return 11; if(['K','Q','J'].includes(c.r)) return 10; return parseInt(c.r); }
+function drawCard(){
+  const ranks = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+  const suits = ['♠','♥','♦','♣'];
+  const r = ranks[Math.floor(Math.random()*ranks.length)];
+  const s = suits[Math.floor(Math.random()*suits.length)];
+  return {r,s};
+}
+function handTotal(cards){
+  let total = cards.reduce((a,c)=>a+cardVal(c),0);
+  let aces = cards.filter(c=>c.r==='A').length;
+  while(total > 21 && aces > 0){ total -= 10; aces--; }
+  return total;
+}
+function renderCard(c, hidden){
+  if(hidden) return `<div class="card back"></div>`;
+  const red = c.s==='♥'||c.s==='♦';
+  return `<div class="card${red?' red':''}">${c.r}${c.s}</div>`;
+}
+function renderBJ(){
+  const dHidden = bj && bj.inProgress;
+  document.getElementById('dealerHand').innerHTML = bj ? bj.dealer.map((c,i)=>renderCard(c, dHidden && i===1)).join('') : '';
+  document.getElementById('playerHand').innerHTML = bj ? bj.player.map(c=>renderCard(c)).join('') : '';
+  document.getElementById('dealerTotal').textContent = bj ? (dHidden ? '?' : handTotal(bj.dealer)) : '';
+  document.getElementById('playerTotal').textContent = bj ? handTotal(bj.player) : '';
+  document.getElementById('bjActionRow').style.display = bj && bj.inProgress ? 'flex' : 'none';
+  document.getElementById('bjBetRow').style.display = bj && bj.inProgress ? 'none' : 'flex';
+}
+document.getElementById('bjDealBtn').addEventListener('click', ()=>{
+  const stake = Math.floor(parseFloat(document.getElementById('bjStake').value)||0);
+  if(stake<=0){ toast('Enter a bet.','bad'); return; }
+  if(stake > state.cash){ toast('Not enough cash.','bad'); return; }
+  state.cash -= stake;
+  bj = { stake, player:[drawCard(),drawCard()], dealer:[drawCard(),drawCard()], inProgress:true, doubled:false };
+  renderAll();
+  if(handTotal(bj.player)===21) finishBJ();
+});
+document.getElementById('bjHitBtn').addEventListener('click', ()=>{
+  if(!bj||!bj.inProgress) return;
+  bj.player.push(drawCard());
+  if(handTotal(bj.player) > 21) finishBJ();
+  renderAll();
+});
+document.getElementById('bjStandBtn').addEventListener('click', finishBJ);
+document.getElementById('bjDoubleBtn').addEventListener('click', ()=>{
+  if(!bj||!bj.inProgress) return;
+  if(bj.doubled || state.cash < bj.stake){ toast('Cannot double down.','bad'); return; }
+  state.cash -= bj.stake; bj.stake *= 2; bj.doubled = true;
+  bj.player.push(drawCard());
+  finishBJ();
+});
+function finishBJ(){
+  if(!bj || !bj.inProgress) return;
+  bj.inProgress = false;
+  let pTotal = handTotal(bj.player);
+  if(pTotal <= 21){
+    while(handTotal(bj.dealer) < 17) bj.dealer.push(drawCard());
+  }
+  const dTotal = handTotal(bj.dealer);
+  let result, payout=0;
+  const blackjack = pTotal===21 && bj.player.length===2;
+  if(pTotal > 21){ result='lose'; }
+  else if(dTotal > 21){ result='win'; payout = blackjack? bj.stake*2.5 : bj.stake*2; }
+  else if(blackjack && !(dTotal===21 && bj.dealer.length===2)){ result='win'; payout = bj.stake*2.5; }
+  else if(pTotal > dTotal){ result='win'; payout = bj.stake*2; }
+  else if(pTotal === dTotal){ result='push'; payout = bj.stake; }
+  else { result='lose'; }
+
+  state.stats.blackjack.played++;
+  state.stats.totalGambled += bj.stake;
+  if(bj.stake > state.stats.largestBet) state.stats.largestBet = bj.stake;
+  if(result==='win'){
+    state.cash += payout;
+    state.stats.blackjack.won++;
+    state.stats.totalEarned += payout-bj.stake;
+    if(payout-bj.stake>state.stats.largestWin) state.stats.largestWin = payout-bj.stake;
+    feedLine('bjFeed', `You win: +${fmt(payout-bj.stake)}`, 'win');
+    toast(`Blackjack win: +${fmt(payout-bj.stake)}`,'good');
+  } else if(result==='push'){
+    state.cash += payout;
+    state.stats.blackjack.push++;
+    feedLine('bjFeed', `Push — bet returned.`, '');
+    toast('Push — bet returned.');
+  } else {
+    state.stats.blackjack.lost++;
+    state.stats.totalLost += bj.stake;
+    if(bj.stake>state.stats.largestLoss) state.stats.largestLoss = bj.stake;
+    feedLine('bjFeed', `You lose: -${fmt(bj.stake)}`, 'lose');
+    toast(`Blackjack loss: -${fmt(bj.stake)}`,'bad');
+  }
+  adjustRisk(bj.stake/Math.max(1,state.cash+bj.stake) * 18);
+  renderAll();
+}
+
+/* ============================= BANK / LOANS ============================= */
+const LENDERS = [
+  {id:'friend', name:'Your Friend', badge:'low', rate:0.03, max:5000, desc:'Low interest. Small loans. Low consequences.'},
+  {id:'local', name:'Local Lender', badge:'low', rate:0.06, max:25000, desc:'Medium interest. Larger loans.'},
+  {id:'shark', name:'Loan Shark', badge:'med', rate:0.12, max:150000, desc:'High interest. Very large loans.'},
+  {id:'underground', name:'Underground Lender', badge:'high', rate:0.22, max:1000000, desc:'Extremely high interest. Massive loans.'},
+  {id:'syndicate', name:'The Syndicate', badge:'high', rate:0.35, max:8000000, desc:'Extreme loans. Extremely dangerous consequences.'},
+];
+function renderLenders(){
+  document.getElementById('lenderList').innerHTML = LENDERS.map(l=>`
+    <div class="lender">
+      <div class="info">
+        <h3>${l.name} <span class="badge ${l.badge}">${(l.rate*100).toFixed(0)}% / cycle</span></h3>
+        <p>${l.desc} Max ${fmt(l.max)}.</p>
+      </div>
+      <div class="row">
+        <input type="number" style="width:120px;" placeholder="Amount" id="loanAmt-${l.id}">
+        <button class="btn danger" data-borrow="${l.id}">Borrow</button>
+      </div>
+    </div>`).join('');
+}
+renderLenders();
+document.getElementById('lenderList').addEventListener('click', e=>{
+  const btn = e.target.closest('[data-borrow]'); if(!btn) return;
+  const lender = LENDERS.find(l=>l.id===btn.dataset.borrow);
+  const input = document.getElementById('loanAmt-'+lender.id);
+  const amt = Math.floor(parseFloat(input.value)||0);
+  if(amt<=0){ toast('Enter an amount to borrow.','bad'); return; }
+  if(amt>lender.max){ toast(`${lender.name} won't lend more than ${fmt(lender.max)}.`,'bad'); return; }
+  state.cash += amt;
+  state.debt += amt;
+  state.stats.totalDebtTaken += amt;
+  state.loans.push({id:Date.now()+Math.random(), lender:lender.name, principal:amt, balance:amt, rate:lender.rate, dueEveryDays:5, nextDue:5});
+  adjustRisk(amt/150000*8);
+  toast(`Borrowed ${fmt(amt)} from ${lender.name}.`,'bad');
+  input.value='';
+  renderAll();
+});
+function renderLoans(){
+  const box = document.getElementById('activeLoans');
+  if(state.loans.length===0){ box.innerHTML = '<div class="empty">No active loans.</div>'; return; }
+  box.innerHTML = state.loans.map(l=>`
+    <div class="loanline"><span class="l">${l.lender} — balance</span><span class="r">${fmt(l.balance)}</span></div>
+    <div class="loanline"><span class="l">Next payment due in</span><span class="r">${l.nextDue} day(s)</span></div>
+  `).join('');
+}
+
+/* ============================= INVESTMENTS ============================= */
+const TIERS = [
+  {id:'safe', name:'Safe', min:1000, days:7, desc:'Small, steady growth. Roughly +8–12%.'},
+  {id:'medium', name:'Risky', min:10000, days:7, desc:'Could return 0.5x–3.5x your stake.'},
+  {id:'extreme', name:'Extreme', min:100000, days:10, desc:'Could return $0 — or up to 8x.'},
+];
+function renderInvestTiers(){
+  document.getElementById('investTiers').innerHTML = TIERS.map(t=>`
+    <div class="invest-tier">
+      <h3>${t.name}</h3>
+      <div class="range">Min ${fmt(t.min)} · ${t.days} days</div>
+      <p style="font-size:12px; color:var(--ink-dim); margin:0 0 12px;">${t.desc}</p>
+      <input type="number" placeholder="Amount" id="invAmt-${t.id}" style="margin-bottom:8px;">
+      <button class="btn gold" data-invest="${t.id}" style="width:100%;">Invest</button>
+    </div>`).join('');
+}
+renderInvestTiers();
+document.getElementById('investTiers').addEventListener('click', e=>{
+  const btn = e.target.closest('[data-invest]'); if(!btn) return;
+  const tier = TIERS.find(t=>t.id===btn.dataset.invest);
+  const input = document.getElementById('invAmt-'+tier.id);
+  const amt = Math.floor(parseFloat(input.value)||0);
+  if(amt < tier.min){ toast(`Minimum investment is ${fmt(tier.min)}.`,'bad'); return; }
+  if(amt > state.cash){ toast('Not enough cash.','bad'); return; }
+  state.cash -= amt;
+  state.investments.push({id:Date.now()+Math.random(), tier:tier.id, amount:amt, daysLeft:tier.days, totalDays:tier.days});
+  adjustRisk(tier.id==='safe'?-1:(tier.id==='medium'?3:6));
+  toast(`Invested ${fmt(amt)} in a ${tier.name} position.`);
+  input.value='';
+  renderAll();
+});
+function renderActiveInvestments(){
+  const box = document.getElementById('activeInvestments');
+  if(state.investments.length===0){ box.innerHTML = '<div class="empty">No active investments.</div>'; return; }
+  box.innerHTML = state.investments.map(inv=>{
+    const pct = 100 * (inv.totalDays-inv.daysLeft)/inv.totalDays;
+    return `<div class="active-invest">
+      <span>${fmt(inv.amount)} · ${inv.tier}</span>
+      <div class="progress"><div style="width:${pct}%"></div></div>
+      <span style="font-family:var(--mono); color:var(--ink-faint);">${inv.daysLeft}d left</span>
+    </div>`;
+  }).join('');
+}
+
+/* ============================= GAN-MERCH ============================= */
+const UPGRADES = [
+  {id:'found', name:'Found Gan-Merch', cost:5000, income:1500, desc:'Launch the company: shirts & pants, made in your garage.', requires:null},
+  {id:'hats', name:'Add Hats', cost:8000, income:900, desc:'Cheap to unlock, steady extra revenue.', requires:'found'},
+  {id:'shoes', name:'Launch Shoes', cost:40000, income:4000, desc:'A major revenue expansion.', requires:'found'},
+  {id:'smallstore', name:'Open Small Store', cost:15000, income:1800, desc:'A real storefront beyond the garage.', requires:'found'},
+  {id:'mallstore', name:'Open Mall Store', cost:60000, income:5200, desc:'Higher traffic, higher rent.', requires:'smallstore'},
+  {id:'onlinestore', name:'Launch Online Store', cost:25000, income:3000, desc:'No physical location needed.', requires:'found'},
+  {id:'marketing1', name:'Social Media Marketing', cost:20000, income:2200, desc:'Basic online advertising push.', requires:'found'},
+  {id:'marketing2', name:'Influencer Campaign', cost:90000, income:7000, desc:'Pay influencers to wear Gan-Merch.', requires:'marketing1'},
+  {id:'factory', name:'Build Small Factory', cost:120000, income:9000, desc:'Increase production capacity.', requires:'shoes'},
+  {id:'luxury', name:'Luxury Line', cost:300000, income:22000, desc:'Premium products, premium margins.', requires:'factory'},
+];
+function renderGanmerch(){
+  const g = state.ganmerch;
+  const panel = document.getElementById('ganmerchPanel');
+  if(!g.unlocked){
+    panel.innerHTML = `<h2>Gan-Merch</h2><div class="sub">You haven't founded your company yet. Found it from the Upgrades list below for ${fmt(UPGRADES[0].cost)}.</div>`;
+  } else {
+    panel.innerHTML = `
+      <div class="biz-header">
+        <div class="logo">GAN<span>-MERCH</span></div>
+        <button class="btn primary" id="collectBtn" ${g.collected?'disabled':''}>${g.collected?'Income Collected':'Collect '+fmt(g.daily)}</button>
+      </div>
+      <div class="sub">Company value: ${fmt(g.value())} · Daily income: ${fmt(g.daily)}/day</div>
+    `;
+    const cb = document.getElementById('collectBtn');
+    if(cb) cb.addEventListener('click', ()=>{
+      state.cash += g.daily; g.collected = true;
+      state.stats.totalEarned += g.daily;
+      const rect = cb.getBoundingClientRect();
+      moneyPop(g.daily, rect.left, rect.top);
+      toast(`Collected ${fmt(g.daily)} from Gan-Merch.`,'good');
+      renderAll();
+    });
+  }
+  document.getElementById('upgradeGrid').innerHTML = UPGRADES.map(u=>{
+    const owned = state.ganmerchUpgradesOwned.has(u.id);
+    const lockedReq = u.requires && !state.ganmerchUpgradesOwned.has(u.requires);
+    return `<div class="upgrade-card ${owned?'owned':''}">
+      <h4>${u.name}</h4>
+      <div class="desc">${u.desc}</div>
+      <div class="meta">Cost ${fmt(u.cost)} · +${fmt(u.income)}/day</div>
+      <button class="btn ${owned?'':'gold'}" data-upgrade="${u.id}" ${owned||lockedReq?'disabled':''}>
+        ${owned?'Owned':(lockedReq?'Locked':'Buy')}
+      </button>
+    </div>`;
+  }).join('');
+}
+document.getElementById('upgradeGrid').addEventListener('click', e=>{
+  const btn = e.target.closest('[data-upgrade]'); if(!btn || btn.disabled) return;
+  const u = UPGRADES.find(x=>x.id===btn.dataset.upgrade);
+  if(state.cash < u.cost){ toast('Not enough cash for this upgrade.','bad'); return; }
+  state.cash -= u.cost;
+  state.ganmerchUpgradesOwned.add(u.id);
+  state.ganmerch.daily += u.income;
+  if(u.id==='found'){ state.ganmerch.unlocked = true; state.ganmerch.collected = true; toast('Gan-Merch founded!','good'); }
+  else toast(`${u.name} purchased! +${fmt(u.income)}/day`,'good');
+  renderAll();
+});
+
+/* ============================= STATS ============================= */
+function renderStats(){
+  const s = state.stats;
+  const rows = [
+    ['Total Earned', fmt(s.totalEarned)],
+    ['Total Lost', fmt(s.totalLost)],
+    ['Total Gambled', fmt(s.totalGambled)],
+    ['Largest Bet', fmt(s.largestBet)],
+    ['Largest Win', fmt(s.largestWin)],
+    ['Largest Loss', fmt(s.largestLoss)],
+    ['Total Debt Taken', fmt(s.totalDebtTaken)],
+    ['Total Debt Repaid', fmt(s.totalDebtRepaid)],
+    ['Highest Net Worth', fmt(s.highestNetWorth)],
+    ['Roulette Played / Won / Lost', `${s.roulette.played} / ${s.roulette.won} / ${s.roulette.lost}`],
+    ['Roulette Wagered', fmt(s.roulette.wagered)],
+    ['Blackjack Played / Won / Lost / Push', `${s.blackjack.played} / ${s.blackjack.won} / ${s.blackjack.lost} / ${s.blackjack.push}`],
+    ['Days Survived', state.day],
+  ];
+  document.getElementById('statsList').innerHTML = rows.map(r=>
+    `<div class="loanline"><span class="l">${r[0]}</span><span class="r">${r[1]}</span></div>`
+  ).join('');
+}
+
+/* ============================= NEXT STEPS GUIDANCE ============================= */
+function renderNextSteps(){
+  const el = document.getElementById('nextStepsList');
+  if(!el) return;
+  const nw = netWorth();
+  const steps = [];
+  if(state.debt <= 0){
+    steps.push('🎉 Your debt is paid off. Keep playing — try to build real wealth now.');
+  } else {
+    steps.push(`Your debt is ${fmt(state.debt)}. Use the tabs above to gamble, invest, or build Gan-Merch, then pay it down from Home.`);
+  }
+  if(!state.ganmerch.unlocked){
+    steps.push('You haven\'t founded Gan-Merch yet — open the Gan-Merch tab and buy "Found Gan-Merch" for steady daily income.');
+  } else if(!state.ganmerch.collected){
+    steps.push('Your Gan-Merch daily income is ready to collect — head to the Gan-Merch tab.');
+  }
+  if(state.investments.length === 0 && state.cash > 1000){
+    steps.push('You have idle cash. Consider opening a Safe investment in the Investments tab — low risk, steady growth.');
+  }
+  if(state.loans.length > 0){
+    steps.push(`You have ${state.loans.length} active loan(s) — check the Bank tab so you don't miss a payment.`);
+  }
+  if(nw < 50000){
+    steps.push('Reach $50,000 net worth to unlock Blackjack.');
+  }
+  if(state.cash < 20 && state.debt > 0 && state.loans.length === 0){
+    steps.push('Running low on cash? Visit the Bank tab and borrow from your Friend — lowest risk lender.');
+  }
+  steps.push('When you\'re done for the day, press "Advance to Next Day" to collect loan interest, mature investments, and start fresh.');
+  el.innerHTML = steps.map(s=>`<div>• ${s}</div>`).join('');
+}
+
+/* ============================= SAVE / LOAD ============================= */
+const SAVE_KEY = 'allInRisk_save_v1';
+function saveGame(){
+  try{
+    const serializable = Object.assign({}, state, {
+      ganmerchUpgradesOwned: Array.from(state.ganmerchUpgradesOwned)
+    });
+    localStorage.setItem(SAVE_KEY, JSON.stringify(serializable));
+  } catch(e){ /* storage unavailable — fail silently, game still playable this session */ }
+}
+function loadGame(){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(!raw) return false;
+    const saved = JSON.parse(raw);
+    Object.assign(state, saved);
+    state.ganmerchUpgradesOwned = new Set(saved.ganmerchUpgradesOwned || []);
+    // restore the value() method lost in JSON serialization
+    state.ganmerch.value = function(){
+      let v = 20000;
+      if(!this.unlocked) return 0;
+      v += this.daily * 90;
+      return v;
+    };
+    return true;
+  } catch(e){ return false; }
+}
+function resetGame(){
+  localStorage.removeItem(SAVE_KEY);
+  location.reload();
+}
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  const box = document.getElementById('modalBox');
+  box.innerHTML = `<h2>Reset Progress?</h2><p>This erases your saved game on this device — cash, debt, business, everything. This can't be undone.</p>
+    <div class="row" style="justify-content:center; margin-top:14px;">
+      <button class="btn" id="cancelResetBtn">Cancel</button>
+      <button class="btn danger" id="confirmResetBtn">Erase Everything</button>
+    </div>`;
+  document.getElementById('modalOverlay').classList.add('show');
+  document.getElementById('cancelResetBtn').onclick = ()=> document.getElementById('modalOverlay').classList.remove('show');
+  document.getElementById('confirmResetBtn').onclick = resetGame;
+});
+
+/* ============================= HELP ============================= */
+document.getElementById('helpBtn').addEventListener('click', ()=>{
+  modal('How To Play', `You owe $10,000,000 and the only way out is to make money faster than the debt grows.
+  <br><br><b>Earn money</b> through the casino tabs (Roulette, Blackjack, Slots, Dice, Craps, Horse Racing), by founding and upgrading <b>Gan-Merch</b> for daily passive income, or by opening positions in the <b>Investments</b> tab.
+  <br><br><b>Borrow money</b> from the <b>Bank</b> tab if you need cash fast — but every loan adds interest and risk.
+  <br><br>Use the <b>Home</b> tab to pay down your debt directly and to see "What To Do Next." Press <b>Advance to Next Day</b> when you're ready to move on — that's when loan payments come due and investments mature.
+  <br><br>Watch your <b>All-In Risk</b> meter: the more you gamble and borrow, the higher it climbs. Your progress saves automatically on this device — use <b>Reset</b> in the top bar if you ever want a clean start.`);
+});
+
+/* ============================= MASTER RENDER ============================= */
+function renderAll(){
+  renderHud();
+  renderLoans();
+  renderActiveInvestments();
+  renderGanmerch();
+  renderStats();
+  renderBJ();
+  renderNextSteps();
+  saveGame();
+}
+
+/* ============================= INTRO / LOAD ============================= */
+const hadSave = loadGame();
+if(!hadSave){
+  modal('You Owe $10,000,000', "A letter arrived this morning. You owe ten million dollars to people who do not forgive debts quietly. Your friend has an idea — there's a casino downtown. It's risky. But so is standing still.");
+} else {
+  toast('Welcome back — your progress was restored.', 'good');
+}
+
+renderAll();
+})();
+</script>
+
+</body>
+</html>
